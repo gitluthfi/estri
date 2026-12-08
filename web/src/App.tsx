@@ -7,6 +7,7 @@ import AdminUsers from "./pages/admin/Users";
 import AdminCredentials from "./pages/admin/Credentials";
 import AdminBuckets from "./pages/admin/Buckets";
 import AdminAuditLog from "./pages/admin/AuditLog";
+import NotFound from "./pages/NotFound";
 
 export default function App() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
