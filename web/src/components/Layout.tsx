@@ -1,13 +1,15 @@
-import React from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { Avatar } from "./Avatar";
+import { Logo } from "./Logo";
 import {
   ActivityIcon,
   FolderIcon,
   KeyIcon,
   LogoutIcon,
+  MenuIcon,
   MoonIcon,
   SunIcon,
   UsersIcon,
@@ -46,6 +48,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Close the mobile drawer after navigating.
+  useEffect(() => {
+    setNavOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -54,17 +63,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-paper-50 dark:bg-paper-950">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-paper-200 bg-white dark:border-paper-800 dark:bg-paper-900">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ember-600 font-display text-base font-bold text-white">
-            e
-          </div>
-          <span className="font-display text-lg font-semibold tracking-tight text-paper-900 dark:text-paper-50">
-            estri
-          </span>
+      {navOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-paper-950/50 backdrop-blur-sm md:hidden"
+          onClick={() => setNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        aria-label="Primary"
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-paper-200 bg-white transition-transform duration-200 dark:border-paper-800 dark:bg-paper-900 md:static md:translate-x-0 ${
+          navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+        }`}
+      >
+        <div className="px-5 py-5">
+          <Logo size="md" />
         </div>
-
-        <nav className="flex-1 space-y-1 px-3">
+        <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3">
           <NavItem to="/" end icon={<FolderIcon className="h-4 w-4" />}>
             Browser
           </NavItem>
@@ -118,7 +133,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b border-paper-200 bg-white px-4 py-3 dark:border-paper-800 dark:bg-paper-900 md:hidden">
+          <button
+            onClick={() => setNavOpen(true)}
+            aria-label="Open navigation"
+            className="rounded-md p-1.5 text-paper-600 hover:bg-paper-100 dark:text-paper-300 dark:hover:bg-paper-800"
+          >
+            <MenuIcon className="h-5 w-5" />
+          </button>
+          <Logo size="sm" />
+        </header>
+        <main key={location.pathname} className="flex-1 animate-fade-in overflow-auto">{children}</main>
+      </div>
     </div>
   );
 }

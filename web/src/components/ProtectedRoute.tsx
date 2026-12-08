@@ -2,6 +2,7 @@ import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import type { Role } from "../types";
+import { LogoMark } from "./Logo";
 import { SpinnerIcon } from "./icons";
 
 export function ProtectedRoute({
@@ -15,8 +16,9 @@ export function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-paper-50 dark:bg-paper-950">
-        <SpinnerIcon className="h-5 w-5 text-paper-400" />
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-paper-50 dark:bg-paper-950" role="status" aria-label="Loading">
+        <LogoMark className="h-12 w-12 animate-pulse" />
+        <SpinnerIcon className="h-4 w-4 text-paper-400" />
       </div>
     );
   }
