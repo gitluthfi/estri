@@ -1,0 +1,10 @@
+{
+  "name": "estri — S3 file browser",
+  "short_name": "estri",
+  "description": "Multi-bucket S3 file browser with role-based access control.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf9f6",
+  "theme_color": "#cc7521",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
