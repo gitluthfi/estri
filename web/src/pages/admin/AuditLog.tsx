@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
 import * as api from "../../api/endpoints";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
 import { Avatar } from "../../components/Avatar";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../context/ToastContext";
+import { LogArt, SearchArt } from "../../components/Art";
 import { ActivityIcon } from "../../components/icons";
 import { actionBadgeColor, formatDate } from "../../utils/format";
 import type { AuditLogEntry } from "../../types";
@@ -57,7 +61,7 @@ export default function AdminAuditLog() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <PageHeader
         icon={<ActivityIcon className="h-5 w-5" />}
         title="Audit Log"
@@ -66,7 +70,8 @@ export default function AdminAuditLog() {
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="input w-auto"
+            className="input w-full sm:w-auto"
+          aria-label="Filter by action"
           >
             <option value="">All actions</option>
             {actions.map((a) => (
@@ -78,11 +83,7 @@ export default function AdminAuditLog() {
         }
       />
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} />
 
       {loading ? (
         <div className="card space-y-3 p-4">
@@ -97,7 +98,7 @@ export default function AdminAuditLog() {
         </div>
       ) : (
         <>
-          <div className="card overflow-hidden">
+          <div className="card overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-paper-200 text-xs uppercase tracking-wide text-paper-400 dark:border-paper-800 dark:text-paper-500">
@@ -112,7 +113,7 @@ export default function AdminAuditLog() {
                 {entries.map((entry) => (
                   <tr
                     key={entry.id}
-                    className="border-b border-paper-100 last:border-0 dark:border-paper-800"
+                    className="border-b border-paper-100 transition-colors last:border-0 hover:bg-paper-50/80 dark:border-paper-800 dark:hover:bg-paper-800/40"
                   >
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
@@ -142,8 +143,25 @@ export default function AdminAuditLog() {
                 ))}
                 {entries.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-paper-400">
-                      No activity recorded yet.
+                    <td colSpan={5}>
+                      {actionFilter ? (
+                        <EmptyState
+                          art={<SearchArt className="h-28 w-auto" />}
+                          title="No matching activity"
+                          description={`Nothing recorded for “${actionFilter}” yet.`}
+                          action={
+                            <button onClick={() => setActionFilter("")} className="btn-secondary">
+                              Show all actions
+                            </button>
+                          }
+                        />
+                      ) : (
+                        <EmptyState
+                          art={<LogArt className="h-28 w-auto" />}
+                          title="No activity recorded yet"
+                          description="Logins and changes will show up here as they happen."
+                        />
+                      )}
                     </td>
                   </tr>
                 )}

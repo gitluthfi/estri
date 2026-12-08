@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import * as api from "../../api/endpoints";
 import { Modal } from "../../components/Modal";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
-import { CheckIcon, KeyIcon, SpinnerIcon, WarningIcon } from "../../components/icons";
+import { KeyArt } from "../../components/Art";
+import { CheckIcon, KeyIcon, PlusIcon, SpinnerIcon, WarningIcon } from "../../components/icons";
 import type { AWSAuthMethod, AWSCredential } from "../../types";
 
 const AUTH_METHOD_LABELS: Record<AWSAuthMethod, string> = {
@@ -83,23 +87,19 @@ export default function AdminCredentials() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <PageHeader
         icon={<KeyIcon className="h-5 w-5" />}
         title="AWS Credentials"
         description="Admin-only. Connection profiles used to reach S3 — IRSA, Assume Role, or static access keys (encrypted at rest)."
         action={
           <button onClick={() => setShowCreate(true)} className="btn-primary">
-            New credential
+            <PlusIcon className="h-4 w-4" /> New credential
           </button>
         }
       />
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} />
 
       {loading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -114,9 +114,10 @@ export default function AdminCredentials() {
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {credentials.map((cred) => (
-            <div key={cred.id} className="card p-4">
+            <div key={cred.id} className="card p-4 transition-shadow hover:shadow-lg hover:shadow-paper-950/5">
               <div className="mb-2 flex items-start justify-between gap-2">
-                <h3 className="font-display font-semibold text-paper-800 dark:text-paper-100">
+                <h3 className="flex min-w-0 items-center gap-2 font-display font-semibold text-paper-800 dark:text-paper-100">
+                  <KeyIcon className="h-4 w-4 shrink-0 text-ember-500" />
                   {cred.name}
                 </h3>
                 {cred.isDefault && (
@@ -177,7 +178,7 @@ export default function AdminCredentials() {
                 <button
                   onClick={() => testConnection(cred)}
                   disabled={testResults[cred.id]?.status === "testing"}
-                  className="flex items-center gap-1.5 text-sm font-medium text-paper-600 hover:underline disabled:opacity-60 dark:text-paper-300"
+                  className="btn-ghost text-paper-600 hover:bg-paper-100 dark:text-paper-300 dark:hover:bg-paper-800"
                 >
                   {testResults[cred.id]?.status === "testing" && (
                     <SpinnerIcon className="h-3.5 w-3.5" />
@@ -186,13 +187,13 @@ export default function AdminCredentials() {
                 </button>
                 <button
                   onClick={() => setEditing(cred)}
-                  className="text-sm font-medium text-ember-600 hover:underline dark:text-ember-400"
+                  className="btn-ghost text-ember-600 hover:bg-ember-50 dark:text-ember-400 dark:hover:bg-ember-950"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => remove(cred)}
-                  className="ml-auto text-sm font-medium text-red-500 hover:underline"
+                  className="btn-ghost ml-auto text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
                 >
                   Delete
                 </button>
@@ -200,7 +201,18 @@ export default function AdminCredentials() {
             </div>
           ))}
           {credentials.length === 0 && (
-            <p className="text-sm text-paper-400">No credentials configured yet.</p>
+            <div className="card col-span-full">
+              <EmptyState
+                art={<KeyArt className="h-32 w-auto" />}
+                title="No credentials configured"
+                description="Add a connection profile (IRSA, Assume Role, or static keys) so estri can reach your S3 buckets."
+                action={
+                  <button onClick={() => setShowCreate(true)} className="btn-primary">
+                    <PlusIcon className="h-4 w-4" /> New credential
+                  </button>
+                }
+              />
+            </div>
           )}
         </div>
       )}
@@ -399,7 +411,7 @@ function CredentialForm({
           Set as default credential
         </label>
 
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        <ErrorBanner message={error} className="" />
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-secondary">
@@ -414,13 +426,3 @@ function CredentialForm({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-paper-700 dark:text-paper-300">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}

@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import * as api from "../../api/endpoints";
 import { Modal } from "../../components/Modal";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
-import { FolderIcon } from "../../components/icons";
+import { BucketArt } from "../../components/Art";
+import { FolderIcon, PlusIcon } from "../../components/icons";
 import type { AWSCredential, Bucket } from "../../types";
 
 export default function AdminBuckets() {
@@ -50,7 +54,7 @@ export default function AdminBuckets() {
   const credentialName = (id: string) => credentials.find((c) => c.id === id)?.name ?? "—";
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <PageHeader
         icon={<FolderIcon className="h-5 w-5" />}
         title="Buckets"
@@ -62,16 +66,12 @@ export default function AdminBuckets() {
             className="btn-primary"
             title={credentials.length === 0 ? "Create a credential first" : undefined}
           >
-            Register bucket
+            <PlusIcon className="h-4 w-4" /> Register bucket
           </button>
         }
       />
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} />
 
       {loading ? (
         <div className="card space-y-3 p-4">
@@ -84,7 +84,7 @@ export default function AdminBuckets() {
           ))}
         </div>
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-paper-200 text-xs uppercase tracking-wide text-paper-400 dark:border-paper-800 dark:text-paper-500">
@@ -98,7 +98,7 @@ export default function AdminBuckets() {
               {buckets.map((b) => (
                 <tr
                   key={b.id}
-                  className="border-b border-paper-100 last:border-0 dark:border-paper-800"
+                  className="border-b border-paper-100 transition-colors last:border-0 hover:bg-paper-50/80 dark:border-paper-800 dark:hover:bg-paper-800/40"
                 >
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5 font-medium text-paper-800 dark:text-paper-100">
@@ -111,13 +111,15 @@ export default function AdminBuckets() {
                   <td className="px-4 py-2.5 font-mono text-xs text-paper-500 dark:text-paper-400">
                     {b.region}
                   </td>
-                  <td className="px-4 py-2.5 text-paper-500 dark:text-paper-400">
-                    {credentialName(b.credentialId)}
+                  <td className="px-4 py-2.5">
+                    <span className="pill bg-paper-100 text-paper-600 dark:bg-paper-800 dark:text-paper-300">
+                      {credentialName(b.credentialId)}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <button
                       onClick={() => remove(b)}
-                      className="text-sm font-medium text-red-500 hover:underline"
+                      className="btn-ghost text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
                     >
                       Remove
                     </button>
@@ -126,8 +128,23 @@ export default function AdminBuckets() {
               ))}
               {buckets.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-paper-400">
-                    No buckets registered yet.
+                  <td colSpan={4}>
+                    <EmptyState
+                      art={<BucketArt className="h-32 w-auto" />}
+                      title="No buckets registered"
+                      description={
+                        credentials.length === 0
+                          ? "Create an AWS credential first, then register the buckets estri should browse."
+                          : "Register a bucket and bind it to a credential profile to start browsing."
+                      }
+                      action={
+                        credentials.length > 0 ? (
+                          <button onClick={() => setShowCreate(true)} className="btn-primary">
+                            <PlusIcon className="h-4 w-4" /> Register bucket
+                          </button>
+                        ) : undefined
+                      }
+                    />
                   </td>
                 </tr>
               )}
@@ -183,22 +200,13 @@ function CreateBucketModal({
   return (
     <Modal title="Register bucket" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-paper-700 dark:text-paper-300">
-            Bucket name
-          </label>
-          <input required value={name} onChange={(e) => setName(e.target.value)} className="input" />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-paper-700 dark:text-paper-300">
-            Region
-          </label>
+        <Field label="Bucket name" hint="Exactly as it appears in S3">
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="my-company-assets" className="input" />
+        </Field>
+        <Field label="Region">
           <input required value={region} onChange={(e) => setRegion(e.target.value)} className="input" />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-paper-700 dark:text-paper-300">
-            Credential profile
-          </label>
+        </Field>
+        <Field label="Credential profile">
           <select
             required
             value={credentialId}
@@ -211,8 +219,8 @@ function CreateBucketModal({
               </option>
             ))}
           </select>
-        </div>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        </Field>
+        <ErrorBanner message={error} className="" />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel

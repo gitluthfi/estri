@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from "react";
 import * as api from "../../api/endpoints";
 import { Modal } from "../../components/Modal";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
 import { PageHeader } from "../../components/PageHeader";
 import { Avatar } from "../../components/Avatar";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
-import { UsersIcon } from "../../components/icons";
+import { useAuth } from "../../context/AuthContext";
+import { KeyArt } from "../../components/Art";
+import { PlusIcon, ShieldIcon, UsersIcon } from "../../components/icons";
 import type { Bucket, Role, User } from "../../types";
 
 export default function AdminUsers() {
@@ -18,6 +23,7 @@ export default function AdminUsers() {
   const [permTarget, setPermTarget] = useState<User | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
+  const { user: me } = useAuth();
 
   const load = () => {
     setLoading(true);
@@ -68,23 +74,19 @@ export default function AdminUsers() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <PageHeader
         icon={<UsersIcon className="h-5 w-5" />}
         title="Users"
         description="Manage accounts and role-based access."
         action={
           <button onClick={() => setShowCreate(true)} className="btn-primary">
-            New user
+            <PlusIcon className="h-4 w-4" /> New user
           </button>
         }
       />
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} />
 
       {loading ? (
         <div className="card space-y-3 p-4">
@@ -97,7 +99,7 @@ export default function AdminUsers() {
           ))}
         </div>
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-paper-200 text-xs uppercase tracking-wide text-paper-400 dark:border-paper-800 dark:text-paper-500">
@@ -111,14 +113,20 @@ export default function AdminUsers() {
               {users.map((u) => (
                 <tr
                   key={u.id}
-                  className="border-b border-paper-100 last:border-0 dark:border-paper-800"
+                  className="border-b border-paper-100 transition-colors last:border-0 hover:bg-paper-50/80 dark:border-paper-800 dark:hover:bg-paper-800/40"
                 >
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <Avatar name={u.username} size="sm" />
                       <div>
-                        <div className="font-medium text-paper-800 dark:text-paper-100">
+                        <div className="flex items-center gap-1.5 font-medium text-paper-800 dark:text-paper-100">
                           {u.username}
+                          {u.id === me?.id && (
+                            <span className="pill bg-ember-50 px-2 py-0 text-[10px] text-ember-600 dark:bg-ember-950 dark:text-ember-400">
+                              You
+                            </span>
+                          )}
+                          {u.role === "admin" && <ShieldIcon className="h-3.5 w-3.5 text-paper-400" aria-label="Admin" />}
                         </div>
                         <div className="text-xs text-paper-400 dark:text-paper-500">{u.email}</div>
                       </div>
@@ -128,7 +136,10 @@ export default function AdminUsers() {
                     <select
                       value={u.role}
                       onChange={(e) => changeRole(u, e.target.value as Role)}
-                      className="input w-auto py-1.5"
+                      disabled={u.id === me?.id}
+                      aria-label={`Role for ${u.username}`}
+                      title={u.id === me?.id ? "You can't change your own role" : undefined}
+                      className="input w-auto py-1.5 disabled:opacity-60"
                     >
                       <option value="admin">admin</option>
                       <option value="dev">dev</option>
@@ -137,12 +148,16 @@ export default function AdminUsers() {
                   <td className="px-4 py-2.5">
                     <button
                       onClick={() => toggleActive(u)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                      disabled={u.id === me?.id}
+                      aria-label={`${u.active ? "Disable" : "Enable"} ${u.username}`}
+                      title={u.id === me?.id ? "You can't disable your own account" : u.active ? "Click to disable" : "Click to enable"}
+                      className={`pill transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                         u.active
-                          ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400"
-                          : "bg-paper-100 text-paper-500 dark:bg-paper-800 dark:text-paper-400"
+                          ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-400"
+                          : "bg-paper-100 text-paper-500 hover:bg-paper-200 dark:bg-paper-800 dark:text-paper-400"
                       }`}
                     >
+                      <span className={`h-1.5 w-1.5 rounded-full ${u.active ? "bg-emerald-500" : "bg-paper-400"}`} />
                       {u.active ? "Active" : "Disabled"}
                     </button>
                   </td>
@@ -150,25 +165,39 @@ export default function AdminUsers() {
                     {u.role === "dev" && (
                       <button
                         onClick={() => setPermTarget(u)}
-                        className="mr-3 text-sm font-medium text-ember-600 hover:underline dark:text-ember-400"
+                        className="btn-ghost mr-1 text-ember-600 hover:bg-ember-50 dark:text-ember-400 dark:hover:bg-ember-950"
                       >
                         Bucket access
                       </button>
                     )}
-                    <button
-                      onClick={() => remove(u)}
-                      className="text-sm font-medium text-red-500 hover:underline"
-                    >
-                      Delete
-                    </button>
+                    {u.id !== me?.id && (
+                      <button
+                        onClick={() => remove(u)}
+                      className="btn-ghost text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+                    
+                        aria-label={`Delete ${u.username}`}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
+            {users.length === 0 && (
+                <tr>
+                  <td colSpan={4}>
+                    <EmptyState
+                      art={<KeyArt className="h-32 w-auto" />}
+                      title="No users yet"
+                      description="Create the first account to get started."
+                    />
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       )}
-
       {showCreate && (
         <CreateUserModal
           onClose={() => setShowCreate(false)}
@@ -249,7 +278,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
             <option value="admin">admin</option>
           </select>
         </Field>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        <ErrorBanner message={error} className="" />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel
@@ -340,7 +369,7 @@ function PermissionsModal({
                 key={b.id}
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper-50 dark:hover:bg-paper-800"
               >
-                <input type="checkbox" checked={selected.has(b.id)} onChange={() => toggle(b.id)} />
+                <input type="checkbox" checked={selected.has(b.id)} onChange={() => toggle(b.id)} className="h-4 w-4" />
                 <span className="font-medium text-paper-700 dark:text-paper-200">{b.name}</span>
                 <span className="text-xs text-paper-400">({b.region})</span>
               </label>
@@ -362,7 +391,7 @@ function PermissionsModal({
             </label>
           </div>
 
-          {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          <ErrorBanner message={error} className="" />
 
           <div className="mt-5 flex justify-end gap-2">
             <button onClick={onClose} className="btn-secondary">
@@ -378,13 +407,3 @@ function PermissionsModal({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-paper-700 dark:text-paper-300">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
