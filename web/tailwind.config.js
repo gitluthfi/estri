@@ -22,6 +22,7 @@ export default {
           700: "#8a4517",
           800: "#713918",
           900: "#5e2f16",
+          950: "#331708",
         },
         // Warm neutrals (instead of clinical slate/gray) for paper/ink feel.
         paper: {
@@ -51,6 +52,10 @@ export default {
           "0%": { opacity: 0, transform: "scale(0.96)" },
           "100%": { opacity: 1, transform: "scale(1)" },
         },
+        "fade-in": {
+          "0%": { opacity: 0, transform: "translateY(4px)" },
+          "100%": { opacity: 1, transform: "translateY(0)" },
+        },
         shimmer: {
           "0%": { backgroundPosition: "-400px 0" },
           "100%": { backgroundPosition: "400px 0" },
@@ -58,6 +63,7 @@ export default {
       },
       animation: {
         "pop-in": "pop-in 0.15s ease-out",
+        "fade-in": "fade-in 0.25s ease-out",
         shimmer: "shimmer 1.6s infinite linear",
       },
     },
