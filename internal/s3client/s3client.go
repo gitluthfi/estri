@@ -14,6 +14,7 @@ package s3client
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"estri/internal/crypto"
 	"estri/internal/models"
@@ -31,6 +32,7 @@ import (
 // every request.
 type Factory struct {
 	encryptor *crypto.Encryptor
+	mu        sync.RWMutex // guards cache; Factory is shared by concurrent HTTP handlers
 	cache     map[string]*s3.Client
 }
 
@@ -45,7 +47,10 @@ func NewFactory(encryptor *crypto.Encryptor) *Factory {
 // given credential profile.
 func (f *Factory) ClientFor(ctx context.Context, cred *models.AWSCredential) (*s3.Client, error) {
 	cacheKey := cred.ID.String()
-	if c, ok := f.cache[cacheKey]; ok {
+	f.mu.RLock()
+	c, ok := f.cache[cacheKey]
+	f.mu.RUnlock()
+	if ok {
 		return c, nil
 	}
 
@@ -54,13 +59,17 @@ func (f *Factory) ClientFor(ctx context.Context, cred *models.AWSCredential) (*s
 		return nil, err
 	}
 	client := s3.NewFromConfig(cfg)
+	f.mu.Lock()
 	f.cache[cacheKey] = client
+	f.mu.Unlock()
 	return client, nil
 }
 
 // Invalidate drops any cached client for a credential (call after editing it).
 func (f *Factory) Invalidate(credentialID string) {
+	f.mu.Lock()
 	delete(f.cache, credentialID)
+	f.mu.Unlock()
 }
 
 // ConfigFor resolves the aws.Config for a credential profile according to
