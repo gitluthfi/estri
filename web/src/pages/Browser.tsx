@@ -9,6 +9,9 @@ import { UploadModal } from "../components/UploadModal";
 import { NewFolderModal } from "../components/NewFolderModal";
 import { PreviewModal } from "../components/PreviewModal";
 import { Skeleton } from "../components/Skeleton";
+import { EmptyState } from "../components/EmptyState";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { BucketArt, FolderArt, SearchArt } from "../components/Art";
 import { useToast } from "../context/ToastContext";
 import { useConfirm } from "../context/ConfirmContext";
 import { uploadFile } from "../api/endpoints";
@@ -23,6 +26,7 @@ import {
 
 export default function Browser() {
   const [buckets, setBuckets] = useState<AccessibleBucket[]>([]);
+  const [bucketsLoaded, setBucketsLoaded] = useState(false);
   const [params, setParams] = useSearchParams();
   const bucketName = params.get("bucket");
   const prefix = params.get("prefix") ?? "";
@@ -56,12 +60,16 @@ export default function Browser() {
   );
 
   useEffect(() => {
-    api.listAccessibleBuckets().then((list) => {
+    api
+      .listAccessibleBuckets()
+      .then((list) => {
       setBuckets(list);
       if (!bucketName && list.length > 0) {
         setParams({ bucket: list[0].name, prefix: "" }, { replace: true });
       }
-    });
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load buckets"))
+      .finally(() => setBucketsLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -102,6 +110,15 @@ export default function Browser() {
     };
     return [...folders.sort(cmp), ...files.sort(cmp)];
   }, [entries, sortKey, sortDir]);
+
+  const summary = useMemo(() => {
+    const folders = entries.filter((e) => e.isFolder).length;
+    const files = entries.length - folders;
+    const parts: string[] = [];
+    if (folders) parts.push(`${folders} folder${folders > 1 ? "s" : ""}`);
+    if (files) parts.push(`${files} file${files > 1 ? "s" : ""}`);
+    return parts.join(" · ");
+  }, [entries]);
 
   const handleSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -201,7 +218,7 @@ export default function Browser() {
 
   return (
     <div
-      className="relative flex h-full flex-col"
+      className="relative flex h-full min-w-0 flex-col"
       onDragEnter={(e) => {
         e.preventDefault();
         dragCounter.current++;
@@ -216,16 +233,17 @@ export default function Browser() {
       onDrop={handleDrop}
     >
       {dragActive && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center border-4 border-dashed border-ember-400 bg-ember-50/90 dark:bg-ember-950/80">
+        <div className="pointer-events-none absolute inset-3 z-20 flex animate-pop-in items-center justify-center rounded-3xl border-2 border-dashed border-ember-400 bg-ember-50/90 backdrop-blur-sm dark:bg-ember-950/80">
           <div className="flex flex-col items-center gap-2 text-ember-700 dark:text-ember-300">
-            <UploadIcon className="h-8 w-8" />
-            <p className="text-sm font-medium">Drop to upload to /{prefix || ""}</p>
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ember-100 dark:bg-ember-900/60"><UploadIcon className="h-7 w-7" /></span>
+            <p className="font-display text-base font-semibold">Drop to upload</p>
+            <p className="font-mono text-xs opacity-80">{bucketName}/{prefix}</p>
           </div>
         </div>
       )}
 
-      <header className="flex items-center gap-2 border-b border-paper-200 bg-white px-6 py-3.5 dark:border-paper-800 dark:bg-paper-900">
-        <div className="min-w-0 flex-1">
+      <header className="flex items-center gap-2 border-b border-paper-200 bg-white px-4 py-3 dark:border-paper-800 dark:bg-paper-900 sm:px-6">
+        <div className="min-w-0 flex-1 overflow-hidden">
           {bucketName ? (
             <BucketNav
               buckets={buckets}
@@ -241,7 +259,7 @@ export default function Browser() {
 
         <div className="flex shrink-0 items-center gap-1">
           {searchOpen ? (
-            <form onSubmit={handleSearch} className="relative w-64">
+            <form onSubmit={handleSearch} className="relative w-44 sm:w-64" role="search">
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-paper-400" />
               <input
                 ref={searchInputRef}
@@ -251,9 +269,11 @@ export default function Browser() {
                 onBlur={() => !searchQuery && !searchActive && setSearchOpen(false)}
                 placeholder="Search this bucket…"
                 className="input h-8 py-0 pl-8 pr-7 text-sm"
+                aria-label="Search this bucket"
               />
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={closeSearch}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-paper-400 hover:text-paper-700 dark:hover:text-paper-200"
               >
@@ -264,6 +284,7 @@ export default function Browser() {
             <button
               onClick={openSearch}
               title="Search"
+              aria-label="Search this bucket"
               className="rounded-lg p-2 text-paper-500 transition-colors hover:bg-paper-100 dark:text-paper-400 dark:hover:bg-paper-800"
             >
               <SearchIcon className="h-4 w-4" />
@@ -273,6 +294,7 @@ export default function Browser() {
           <button
             onClick={() => setView_(view === "list" ? "grid" : "list")}
             title={view === "list" ? "Switch to grid view" : "Switch to list view"}
+            aria-label={view === "list" ? "Switch to grid view" : "Switch to list view"}
             className="rounded-lg p-2 text-paper-500 transition-colors hover:bg-paper-100 dark:text-paper-400 dark:hover:bg-paper-800"
           >
             {view === "list" ? <GridIcon className="h-4 w-4" /> : <ListIcon className="h-4 w-4" />}
@@ -283,12 +305,15 @@ export default function Browser() {
               <button
                 onClick={() => setShowNewFolder(true)}
                 title="New folder"
+                aria-label="New folder"
                 className="rounded-lg p-2 text-paper-500 transition-colors hover:bg-paper-100 dark:text-paper-400 dark:hover:bg-paper-800"
               >
                 <FolderPlusIcon className="h-4 w-4" />
               </button>
               <button onClick={() => setShowUpload(true)} className="btn-primary ml-1">
-                <UploadIcon className="h-4 w-4" /> Upload
+                <UploadIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Upload</span>
+                <span className="sr-only sm:hidden">Upload</span>
               </button>
             </>
           )}
@@ -296,18 +321,18 @@ export default function Browser() {
       </header>
 
       {searchActive && (
-        <div className="border-b border-paper-100 bg-ember-50/50 px-6 py-2 text-xs font-medium text-ember-700 dark:border-paper-800 dark:bg-ember-950/20 dark:text-ember-400">
-          Search results for "{searchQuery}" — <button onClick={closeSearch} className="underline">clear</button>
+        <div className="flex items-center gap-2 border-b border-paper-100 bg-ember-50/60 px-4 py-2 text-xs font-medium text-ember-700 dark:border-paper-800 dark:bg-ember-950/20 dark:text-ember-300 sm:px-6">
+          <SearchIcon className="h-3.5 w-3.5" />
+          <span className="min-w-0 truncate">Results for “{searchQuery}” · {entries.length} found</span>
+          <button onClick={closeSearch} className="ml-auto shrink-0 rounded px-1.5 py-0.5 underline-offset-2 hover:underline">
+            Clear search
+          </button>
         </div>
       )}
 
-      <div className="flex-1 overflow-auto px-6 py-4">
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-            {error}
-          </div>
-        )}
-        {loading ? (
+      <div className="flex-1 overflow-auto px-4 py-4 sm:px-6">
+        <ErrorBanner message={error} />
+        {loading || (!bucketName && !bucketsLoaded) ? (
           view === "grid" ? (
             <div className="card grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
               {Array.from({ length: 12 }).map((_, i) => (
@@ -331,34 +356,78 @@ export default function Browser() {
               </div>
             </div>
           )
-        ) : (
-          <div className="card overflow-hidden">
-            {view === "list" ? (
-              <FileTable
-                entries={sortedEntries}
-                onOpenFolder={handleNavigate}
-                onDownload={handleDownload}
-                onDelete={handleDelete}
-                onPreview={setPreviewEntry}
-                canDelete={currentBucket?.canDelete ?? false}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-              />
-            ) : (
-              <FileGrid
-                entries={sortedEntries}
-                onOpenFolder={handleNavigate}
-                onDownload={handleDownload}
-                onDelete={handleDelete}
-                onPreview={setPreviewEntry}
-                canDelete={currentBucket?.canDelete ?? false}
-              />
-            )}
+        ) : !bucketName && bucketsLoaded ? (
+          <div className="card">
+            <EmptyState
+              art={<BucketArt className="h-36 w-auto" />}
+              title="No buckets yet"
+              description="You don't have access to any bucket. Ask an admin to register one and grant you access."
+            />
           </div>
+        ) : (
+          <>
+            <div className="card overflow-clip">
+              {sortedEntries.length === 0 ? (
+                searchActive ? (
+                  <EmptyState
+                    art={<SearchArt className="h-32 w-auto" />}
+                    title="No matches"
+                    description={`Nothing in this bucket matches “${searchQuery}”. Try a shorter or different name.`}
+                    action={
+                      <button onClick={closeSearch} className="btn-secondary">
+                        Clear search
+                      </button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    art={<FolderArt className="h-32 w-auto" />}
+                    title="This folder is empty"
+                    description={
+                      currentBucket?.canWrite
+                        ? "Drag files anywhere onto this page, or use the Upload button."
+                        : "There's nothing here yet."
+                    }
+                    action={
+                      currentBucket?.canWrite ? (
+                        <button onClick={() => setShowUpload(true)} className="btn-primary">
+                          <UploadIcon className="h-4 w-4" /> Upload files
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                )
+              ) : view === "list" ? (
+                <FileTable
+                  entries={sortedEntries}
+                  onOpenFolder={handleNavigate}
+                  onDownload={handleDownload}
+                  onDelete={handleDelete}
+                  onPreview={setPreviewEntry}
+                  canDelete={currentBucket?.canDelete ?? false}
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              ) : (
+                <FileGrid
+                  entries={sortedEntries}
+                  onOpenFolder={handleNavigate}
+                  onDownload={handleDownload}
+                  onDelete={handleDelete}
+                  onPreview={setPreviewEntry}
+                  canDelete={currentBucket?.canDelete ?? false}
+                />
+              )}
+            </div>
+            {sortedEntries.length > 0 && (
+              <p className="mt-3 px-1 font-mono text-xs text-paper-400 dark:text-paper-500">
+                {summary}
+              </p>
+            )}
+          </>
         )}
       </div>
-
       {showUpload && bucketName && (
         <UploadModal
           bucket={bucketName}

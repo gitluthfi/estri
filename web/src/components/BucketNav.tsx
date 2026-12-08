@@ -27,10 +27,10 @@ export function BucketNav({
   }
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-0.5 font-mono text-sm">
+    <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap font-mono text-sm">
       <button
         onClick={() => onNavigate("")}
-        className="rounded px-1.5 py-0.5 font-semibold text-paper-800 hover:bg-paper-100 dark:text-paper-100 dark:hover:bg-paper-800"
+        className="max-w-[9rem] truncate rounded px-1.5 py-0.5 font-semibold text-paper-800 hover:bg-paper-100 dark:text-paper-100 dark:hover:bg-paper-800 sm:max-w-none"
       >
         {current}
       </button>

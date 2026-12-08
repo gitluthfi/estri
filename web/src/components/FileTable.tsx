@@ -84,43 +84,28 @@ export function FileTable({
   sortDir: "asc" | "desc";
   onSort: (key: SortKey) => void;
 }) {
-  if (entries.length === 0) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center py-24 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-paper-100 text-paper-300 dark:bg-paper-800 dark:text-paper-600">
-          <FolderIcon className="h-7 w-7" />
-        </div>
-        <p className="mt-4 text-sm font-medium text-paper-600 dark:text-paper-300">
-          This folder is empty
-        </p>
-        <p className="mt-1 text-xs text-paper-400 dark:text-paper-500">
-          Drag files anywhere onto this page, or use the Upload button above.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <table className="w-full text-left text-sm">
-      <thead>
+      <thead className="sticky top-0 z-10 bg-white/90 backdrop-blur dark:bg-paper-950/90">
         <tr className="border-b border-paper-200 text-xs uppercase tracking-wide text-paper-400 dark:border-paper-800 dark:text-paper-500">
           <SortHeader label="Name" sortKey="name" active={sortKey === "name"} dir={sortDir} onSort={onSort} />
-          <SortHeader label="Size" sortKey="size" active={sortKey === "size"} dir={sortDir} onSort={onSort} />
+          <SortHeader label="Size" sortKey="size" active={sortKey === "size"} dir={sortDir} onSort={onSort} className="hidden sm:table-cell" />
           <SortHeader
             label="Last modified"
             sortKey="modified"
             active={sortKey === "modified"}
             dir={sortDir}
             onSort={onSort}
+            className="hidden md:table-cell"
           />
-          <th className="px-4 py-2 font-medium text-right">Actions</th>
+          <th className="px-4 py-2 text-right font-medium"><span className="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         {entries.map((entry) => (
           <tr
             key={entry.key}
-            className="group border-b border-paper-100 last:border-0 hover:bg-paper-50 dark:border-paper-800 dark:hover:bg-paper-800/60"
+            className="group border-b border-paper-100 transition-colors last:border-0 hover:bg-ember-50/40 dark:border-paper-800 dark:hover:bg-paper-800/60"
           >
             <td className="px-4 py-2.5">
               {entry.isFolder ? (
@@ -134,24 +119,28 @@ export function FileTable({
                   {entry.name}
                 </button>
               ) : (
-                <span className="flex items-center gap-2.5 text-paper-700 dark:text-paper-200">
+                <button
+                  onClick={() => onPreview(entry)}
+                  className="flex max-w-full items-center gap-2.5 text-left text-paper-700 hover:text-ember-600 dark:text-paper-200 dark:hover:text-ember-400"
+                >
                   <FileTypeIcon name={entry.name} />
-                  {entry.name}
-                </span>
+                  <span className="truncate">{entry.name}</span>
+                </button>
               )}
             </td>
-            <td className="px-4 py-2.5 font-mono text-xs text-paper-500 dark:text-paper-400">
+            <td className="hidden px-4 py-2.5 font-mono text-xs text-paper-500 dark:text-paper-400 sm:table-cell">
               {entry.isFolder ? "—" : formatBytes(entry.size)}
             </td>
-            <td className="px-4 py-2.5 font-mono text-xs text-paper-500 dark:text-paper-400">
+            <td className="hidden px-4 py-2.5 font-mono text-xs text-paper-500 dark:text-paper-400 md:table-cell">
               {entry.isFolder ? "—" : formatDate(entry.lastModified)}
             </td>
             <td className="px-4 py-2.5">
-              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100">
+              <div className="flex items-center justify-end gap-1 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
                 {!entry.isFolder && (
                   <>
                     <button
                       title="Preview"
+                      aria-label={`Preview ${entry.name}`}
                       onClick={() => onPreview(entry)}
                       className="rounded p-1.5 text-paper-500 hover:bg-paper-200 hover:text-paper-800 dark:text-paper-400 dark:hover:bg-paper-700 dark:hover:text-paper-100"
                     >
@@ -159,6 +148,7 @@ export function FileTable({
                     </button>
                     <button
                       title="Download"
+                      aria-label={`Download ${entry.name}`}
                       onClick={() => onDownload(entry)}
                       className="rounded p-1.5 text-paper-500 hover:bg-paper-200 hover:text-paper-800 dark:text-paper-400 dark:hover:bg-paper-700 dark:hover:text-paper-100"
                     >
@@ -169,6 +159,7 @@ export function FileTable({
                 {canDelete && (
                   <button
                     title="Delete"
+                    aria-label={`Delete ${entry.name}`}
                     onClick={() => onDelete(entry)}
                     className="rounded p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
                   >

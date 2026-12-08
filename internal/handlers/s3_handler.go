@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"path"
@@ -18,6 +19,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
+
+var safePreviewTypes = map[string]bool{
+	"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true,
+	"application/pdf": true, "text/plain": true,
+}
 
 type S3Handler struct {
 	db      *gorm.DB
@@ -253,13 +259,29 @@ func (h *S3Handler) Preview(c *gin.Context) {
 		return
 	}
 
+	// Objects are user-controlled and served from the app's own origin, so
+	// never echo an arbitrary Content-Type (text/html or image/svg+xml would
+	// run script with the session cookie). Only known-inert types render
+	// inline; everything else is forced to a download.
 	contentType := "application/octet-stream"
+	disposition := "attachment"
 	if obj.ContentType != nil {
-		contentType = *obj.ContentType
+		if mt, _, err := mime.ParseMediaType(*obj.ContentType); err == nil {
+			switch {
+			case safePreviewTypes[mt]:
+				contentType, disposition = mt, "inline"
+			case strings.HasPrefix(mt, "text/"):
+				contentType, disposition = "text/plain; charset=utf-8", "inline"
+			}
+		}
 	}
-	c.Header("Content-Disposition", "inline; filename=\""+url.QueryEscape(path.Base(key))+"\"")
-	c.Status(http.StatusOK)
+	c.Header("X-Content-Type-Options", "nosniff")
+	if contentType != "application/pdf" { // sandbox would disable the browser's PDF viewer
+		c.Header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	}
+	c.Header("Content-Disposition", disposition+"; filename*=UTF-8''"+url.PathEscape(path.Base(key)))
 	c.Header("Content-Type", contentType)
+	c.Status(http.StatusOK)
 	_, _ = io.Copy(c.Writer, obj.Body)
 }
 
