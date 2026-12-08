@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { WarningIcon } from "../components/icons";
 
 interface ConfirmOptions {
@@ -28,6 +28,20 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Escape cancels; focus lands on the safe choice (Cancel) when it opens.
+  useEffect(() => {
+    if (!options) return;
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") settle(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options]);
+
   const settle = (value: boolean) => {
     resolver.current?.(value);
     setOptions(null);
@@ -37,8 +51,18 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {options && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-paper-950/40 px-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm animate-[pop-in_0.15s_ease-out] rounded-2xl border border-paper-200 bg-white p-6 shadow-card dark:border-paper-800 dark:bg-paper-900">
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-paper-950/50 px-4 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) settle(false);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={options.title}
+            className="w-full max-w-sm animate-pop-in rounded-2xl border border-paper-200 bg-white p-6 shadow-2xl shadow-paper-950/20 dark:border-paper-800 dark:bg-paper-900"
+          >
             <div className="flex items-start gap-3">
               {options.danger && (
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-950">
@@ -57,7 +81,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => settle(false)} className="btn-secondary">
+              <button ref={cancelRef} onClick={() => settle(false)} className="btn-secondary">
                 {options.cancelLabel ?? "Cancel"}
               </button>
               <button

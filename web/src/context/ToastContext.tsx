@@ -58,12 +58,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
-            role="status"
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 shadow-card animate-[toast-in_0.18s_ease-out] ${VARIANT_STYLES[t.variant]}`}
+            role={t.variant === "error" ? "alert" : "status"}
+            className={`pointer-events-auto flex animate-pop-in items-start gap-2.5 rounded-xl border px-4 py-3 shadow-lg shadow-paper-950/10 backdrop-blur ${VARIANT_STYLES[t.variant]}`}
           >
             {VARIANT_ICON[t.variant]}
             <div className="min-w-0 flex-1">

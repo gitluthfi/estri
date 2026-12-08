@@ -1,7 +1,8 @@
 export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse rounded-md bg-paper-200 dark:bg-paper-800 ${className}`}
+      aria-hidden
+      className={`animate-shimmer rounded-md bg-paper-200 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent)] bg-[length:400px_100%] bg-no-repeat dark:bg-paper-800 dark:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.06),transparent)] ${className}`}
     />
   );
 }
